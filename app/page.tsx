@@ -5,6 +5,10 @@ import { generateOperation } from "./service/math";
 import NumberButton from "./ui/number-button";
 import Settings from "./ui/settings";
 import Confetti from "react-confetti";
+import { useGame } from "./context/game-context";
+import StatsPanel from "./ui/stats-panel";
+import XPBar from "./ui/xp-bar";
+import AchievementToast from "./ui/achievement-toast";
 
 type ListResult = {
   id: number;
@@ -13,6 +17,8 @@ type ListResult = {
 };
 
 export default function Home() {
+  const { state, correct, wrong } = useGame();
+
   const [inputUser, setInputUser] = useState("");
   const [operationType, setOperationType] = useState("+");
   const [minValue, setMinValue] = useState(0);
@@ -25,12 +31,13 @@ export default function Home() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsVisible, setSettingsVisible] = useState(false);
 
-  const [streak, setStreak] = useState(0); // compteur streak
-  const [showConfetti, setShowConfetti] = useState(false); // confettis
+  const [showConfetti, setShowConfetti] = useState(false);
+
+  const [achievement, setAchievement] = useState<string | null>(null);
+  const [showToast, setShowToast] = useState(false);
 
   const resultsRef = useRef<HTMLDivElement>(null);
 
-  // Auto-scroll résultats
   useEffect(() => {
     resultsRef.current?.scrollTo({ top: 0, behavior: "smooth" });
   }, [listeResult]);
@@ -52,6 +59,7 @@ export default function Home() {
   const handleValidate = () => {
     const [a, , b] = operationRunning.split(" ");
     let correctResult: number;
+
     switch (operationType) {
       case "+":
         correctResult = Number(a) + Number(b);
@@ -72,18 +80,33 @@ export default function Home() {
     const isCorrect = Number(inputUser) === correctResult;
 
     if (isCorrect) {
-      setStreak((prev) => prev + 1);
-      if (streak % 5 == 0) {
+      correct(); // XP + stats global
+
+      const newStreak = state.streak + 1;
+
+      // Confetti tous les 5 streak
+      if (newStreak % 5 === 0) {
         setShowConfetti(true);
+        setTimeout(() => setShowConfetti(false), 3000);
       }
-      setTimeout(() => setShowConfetti(false), 5000); // confettis 5s
-      new Audio("/sounds/correct.wav").play().catch(() => {}); // son correct
+
+      // 🏆 Achievement
+      if (newStreak === 5) {
+        triggerAchievement("🔥 Série de 5 !");
+      } else if (newStreak === 10) {
+        triggerAchievement("🚀 Série de 10 !");
+      } else if (newStreak === 20) {
+        triggerAchievement("👑 Incroyable ! 20 !");
+      }
+
+      new Audio("/sounds/correct.wav").play().catch(() => {});
     } else {
-      setStreak(0);
-      new Audio("/sounds/incorrect.wav").play().catch(() => {}); // son erreur
+      wrong(); // reset streak global
+      new Audio("/sounds/incorrect.wav").play().catch(() => {});
     }
 
     const newResult: ListResult = {
+      // eslint-disable-next-line react-hooks/purity
       id: Date.now(),
       label: `${operationRunning} = ${inputUser}`,
       resultState: isCorrect,
@@ -98,21 +121,49 @@ export default function Home() {
     setInputUser("");
   };
 
+  const getTheme = () => {
+    if (state.streak >= 10) return "from-red-500 to-orange-500";
+    if (state.streak >= 5) return "from-yellow-400 to-orange-400";
+    return "from-zinc-100 to-zinc-200";
+  };
+
+  const triggerAchievement = (message: string) => {
+    setAchievement(message);
+    setShowToast(true);
+
+    setTimeout(() => {
+      setShowToast(false);
+    }, 3000);
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-zinc-100 to-zinc-200 dark:from-zinc-900 dark:to-black p-4">
+    <div
+      className={`flex min-h-screen items-center justify-center bg-gradient-to-br ${getTheme()} dark:from-zinc-900 dark:to-black p-4 transition-all`}
+    >
       <main className="flex w-full max-w-md flex-col rounded-3xl bg-white dark:bg-zinc-900 shadow-2xl p-6 relative">
         {/* Confetti */}
         {showConfetti && (
           <Confetti
-            width={window.innerWidth}
-            height={window.innerHeight}
+            width={typeof window !== "undefined" ? window.innerWidth : 300}
+            height={typeof window !== "undefined" ? window.innerHeight : 300}
+            recycle={false}
           />
         )}
+
+        {showToast && achievement && <AchievementToast title={achievement} />}
+
+        {/* XP BAR */}
+        <XPBar />
+
+        {/* STATS */}
+        <div className="mt-4">
+          <StatsPanel />
+        </div>
 
         {/* ====== BOUTON SETTINGS ====== */}
         <button
           onClick={toggleSettings}
-          className="mb-4 px-4 py-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-2xl font-semibold shadow-lg transition"
+          className="mt-4 mb-4 px-4 py-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-2xl font-semibold shadow-lg transition"
         >
           ⚙️ Paramètres
         </button>
@@ -135,7 +186,7 @@ export default function Home() {
           )}
         </div>
 
-        {/* ====== ZONE RESULTATS ====== */}
+        {/* ====== RESULTATS + OPERATION ====== */}
         <div className="flex flex-col gap-4 mb-6">
           <div
             ref={resultsRef}
@@ -158,14 +209,15 @@ export default function Home() {
               </div>
             ))}
           </div>
+
           <div className="bg-yellow-100 dark:bg-yellow-900 text-right px-4 py-3 rounded-xl font-semibold text-lg shadow-inner">
             {operationRunning}
           </div>
 
-          {/* Streak */}
-          {streak > 1 && (
+          {/* STREAK VISUEL */}
+          {state.streak > 1 && (
             <div className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 mt-2">
-              🔥 Streak : {streak} réponses correctes !
+              🔥 Streak : {state.streak} réponses correctes !
             </div>
           )}
         </div>
@@ -175,7 +227,7 @@ export default function Home() {
           {inputUser || "0"}
         </div>
 
-        {/* ====== GRID CLAVIER ====== */}
+        {/* ====== CLAVIER MOBILE ====== */}
         <div className="grid grid-cols-3 gap-4">
           {[7, 8, 9, 4, 5, 6, 1, 2, 3].map((num) => (
             <NumberButton
@@ -187,11 +239,13 @@ export default function Home() {
           ))}
 
           <div></div>
+
           <NumberButton
             value={0}
             onClick={handleNumberClick}
             className="active:scale-95 transition transform shadow-md"
           />
+
           <div></div>
 
           <button
