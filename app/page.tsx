@@ -9,6 +9,7 @@ import { useGame } from "./context/game-context";
 import StatsPanel from "./ui/stats-panel";
 import XPBar from "./ui/xp-bar";
 import AchievementToast from "./ui/achievement-toast";
+import { Check, RotateCcw } from "lucide-react";
 
 type ListResult = {
   id: number;
@@ -28,6 +29,9 @@ export default function Home() {
   );
   const [listeResult, setListeResult] = useState<ListResult[]>([]);
 
+  const [statsOpen, setStatsOpen] = useState(false);
+  const [statsVisible, setStatsVisible] = useState(false);
+
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsVisible, setSettingsVisible] = useState(false);
 
@@ -41,6 +45,16 @@ export default function Home() {
   useEffect(() => {
     resultsRef.current?.scrollTo({ top: 0, behavior: "smooth" });
   }, [listeResult]);
+
+  const toggleStats = () => {
+    if (statsOpen) {
+      setStatsOpen(false);
+      setTimeout(() => setStatsVisible(false), 300);
+    } else {
+      setStatsVisible(true);
+      setTimeout(() => setStatsOpen(true), 10);
+    }
+  };
 
   const toggleSettings = () => {
     if (settingsOpen) {
@@ -152,12 +166,46 @@ export default function Home() {
 
         {showToast && achievement && <AchievementToast title={achievement} />}
 
-        {/* XP BAR */}
-        <XPBar />
+        {/* ====== BOUTON STATS ====== */}
+        <button
+          onClick={toggleStats}
+          className="mt-4 px-4 py-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-2xl font-semibold shadow-lg transition"
+        >
+          📊 Stats
+        </button>
 
-        {/* STATS */}
-        <div className="mt-4">
-          <StatsPanel />
+        {/* ====== STATS ANIMÉ ====== */}
+        <div className="">
+          {statsVisible && (
+            <>
+              <div
+                className={statsOpen ? "animate-slideDown" : "animate-slideUp"}
+              >
+                <StatsPanel />
+              </div>
+              <div
+                ref={resultsRef}
+                className="max-h-40 overflow-y-auto flex flex-col-reverse gap-2 pr-2"
+              >
+                {listeResult.map((result) => (
+                  <div
+                    key={result.id}
+                    className={`
+                  px-4 py-2 rounded-xl text-right text-white text-sm font-medium
+                  shadow transition-all animate-slideDown
+                  ${
+                    result.resultState
+                      ? "bg-green-500"
+                      : "bg-red-500 animate-shake"
+                  }
+                `}
+                  >
+                    {result.label}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </div>
 
         {/* ====== BOUTON SETTINGS ====== */}
@@ -169,7 +217,7 @@ export default function Home() {
         </button>
 
         {/* ====== SETTINGS ANIMÉ ====== */}
-        <div className="mb-6">
+        <div className="">
           {settingsVisible && (
             <div
               className={settingsOpen ? "animate-slideDown" : "animate-slideUp"}
@@ -186,40 +234,44 @@ export default function Home() {
           )}
         </div>
 
-        {/* ====== RESULTATS + OPERATION ====== */}
-        <div className="flex flex-col gap-4 mb-6">
-          <div
-            ref={resultsRef}
-            className="max-h-40 overflow-y-auto flex flex-col-reverse gap-2 pr-2"
-          >
-            {listeResult.map((result) => (
-              <div
-                key={result.id}
-                className={`
-                  px-4 py-2 rounded-xl text-right text-white text-sm font-medium
-                  shadow transition-all animate-slideDown
-                  ${
-                    result.resultState
-                      ? "bg-green-500"
-                      : "bg-red-500 animate-shake"
-                  }
-                `}
-              >
-                {result.label}
-              </div>
-            ))}
-          </div>
+        {/* XP BAR */}
+        <XPBar />
 
+        {/* ====== DERNIÈRE RÉPONSE ====== */}
+        <div
+          ref={resultsRef}
+          className="max-h-40 mt-4 overflow-y-auto flex flex-col gap-2 pr-2"
+        >
+          {listeResult.length > 0 &&
+            (() => {
+              const last = listeResult[0];
+              return (
+                <div
+                  key={last.id}
+                  className={`
+          px-4 py-2 rounded-xl text-right text-white text-sm font-medium
+          shadow transition-all animate-slideDown
+          ${last.resultState ? "bg-green-500" : "bg-red-500 animate-shake"}
+        `}
+                >
+                  {last.label}
+                </div>
+              );
+            })()}
+        </div>
+
+        {/* STREAK VISUEL */}
+        {state.streak > 1 && (
+          <div className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 mt-2">
+            🔥 Streak : {state.streak} réponses correctes !
+          </div>
+        )}
+
+        {/* ====== RESULTATS + OPERATION ====== */}
+        <div className="flex flex-col gap-4 mt-4 mb-6">
           <div className="bg-yellow-100 dark:bg-yellow-900 text-right px-4 py-3 rounded-xl font-semibold text-lg shadow-inner">
             {operationRunning}
           </div>
-
-          {/* STREAK VISUEL */}
-          {state.streak > 1 && (
-            <div className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 mt-2">
-              🔥 Streak : {state.streak} réponses correctes !
-            </div>
-          )}
         </div>
 
         {/* ====== DISPLAY ====== */}
@@ -227,40 +279,57 @@ export default function Home() {
           {inputUser || "0"}
         </div>
 
-        {/* ====== CLAVIER MOBILE ====== */}
-        <div className="grid grid-cols-3 gap-4">
-          {[7, 8, 9, 4, 5, 6, 1, 2, 3].map((num) => (
+        {/* ====== GRID CLAVIER ====== */}
+        <div className="grid grid-cols-4 gap-4">
+          {/* ===== COLONNES CHIFFRES (3 colonnes) ===== */}
+          <div className="col-span-3 grid grid-cols-3 gap-4">
+            {[7, 8, 9, 4, 5, 6, 1, 2, 3].map((num) => (
+              <NumberButton
+                key={num}
+                value={num}
+                onClick={handleNumberClick}
+                className="active:scale-95 transition transform shadow-md"
+              />
+            ))}
+
+            <div></div>
             <NumberButton
-              key={num}
-              value={num}
+              value={0}
               onClick={handleNumberClick}
               className="active:scale-95 transition transform shadow-md"
             />
-          ))}
+            <div></div>
+          </div>
 
-          <div></div>
+          {/* ===== COLONNE DROITE ACTIONS ===== */}
+          <div className="flex flex-col gap-4">
+            {/* Ligne boutons côte à côte */}
+            <div className="flex flex-1 gap-4">
+              {/* RESET à gauche */}
+              <button
+                onClick={handleReset}
+                className="flex-1 rounded-2xl bg-zinc-200 dark:bg-zinc-700
+                   flex items-center justify-center
+                   shadow-lg hover:bg-zinc-300
+                   dark:hover:bg-zinc-600
+                   active:scale-95 transition transform"
+              >
+                <RotateCcw size={28} />
+              </button>
 
-          <NumberButton
-            value={0}
-            onClick={handleNumberClick}
-            className="active:scale-95 transition transform shadow-md"
-          />
-
-          <div></div>
-
-          <button
-            onClick={handleValidate}
-            className="col-span-3 rounded-2xl bg-green-500 py-3 text-white font-semibold text-lg shadow-lg hover:bg-green-600 active:scale-95 transition transform"
-          >
-            Valider
-          </button>
-
-          <button
-            onClick={handleReset}
-            className="col-span-3 rounded-2xl bg-zinc-200 dark:bg-zinc-700 py-2 text-sm font-medium text-zinc-800 dark:text-white hover:bg-zinc-300 dark:hover:bg-zinc-600 transition"
-          >
-            Reset
-          </button>
+              {/* VALIDER à droite */}
+              <button
+                onClick={handleValidate}
+                className="flex-1 rounded-2xl bg-green-500
+                   flex items-center justify-center
+                   text-white shadow-lg
+                   hover:bg-green-600
+                   active:scale-95 transition transform"
+              >
+                <Check size={32} />
+              </button>
+            </div>
+          </div>
         </div>
       </main>
     </div>

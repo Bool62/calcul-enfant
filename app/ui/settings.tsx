@@ -28,10 +28,7 @@ export default function Settings({
   setMax: (n: number) => void;
 }) {
   return (
-    <div className="bg-zinc-100 dark:bg-zinc-800 p-4 rounded-2xl shadow-md flex flex-col gap-4 transition-all duration-300">
-      <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
-        Paramètres
-      </h2>
+    <div className="bg-zinc-100 dark:bg-zinc-800 p-4 rounded-2xl shadow-md flex flex-col gap-4 transition-all duration-300 mb-4">
 
       <div className="flex items-center gap-2">
         <label className="text-sm font-medium w-32 text-zinc-800 dark:text-zinc-200">
