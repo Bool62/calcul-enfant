@@ -10,6 +10,7 @@ import StatsPanel from "./ui/stats-panel";
 import XPBar from "./ui/xp-bar";
 import AchievementToast from "./ui/achievement-toast";
 import { Check, RotateCcw } from "lucide-react";
+import Timer from "./ui/timer";
 
 type ListResult = {
   id: number;
@@ -166,52 +167,10 @@ export default function Home() {
 
         {showToast && achievement && <AchievementToast title={achievement} />}
 
-        {/* ====== BOUTON STATS ====== */}
-        <button
-          onClick={toggleStats}
-          className="mt-4 px-4 py-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-2xl font-semibold shadow-lg transition"
-        >
-          📊 Stats
-        </button>
-
-        {/* ====== STATS ANIMÉ ====== */}
-        <div className="">
-          {statsVisible && (
-            <>
-              <div
-                className={statsOpen ? "animate-slideDown" : "animate-slideUp"}
-              >
-                <StatsPanel />
-              </div>
-              <div
-                ref={resultsRef}
-                className="max-h-40 overflow-y-auto flex flex-col-reverse gap-2 pr-2"
-              >
-                {listeResult.map((result) => (
-                  <div
-                    key={result.id}
-                    className={`
-                  px-4 py-2 rounded-xl text-right text-white text-sm font-medium
-                  shadow transition-all animate-slideDown
-                  ${
-                    result.resultState
-                      ? "bg-green-500"
-                      : "bg-red-500 animate-shake"
-                  }
-                `}
-                  >
-                    {result.label}
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-
         {/* ====== BOUTON SETTINGS ====== */}
         <button
           onClick={toggleSettings}
-          className="mt-4 mb-4 px-4 py-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-2xl font-semibold shadow-lg transition"
+          className="mt-4 px-4 py-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-2xl font-semibold shadow-lg transition"
         >
           ⚙️ Paramètres
         </button>
@@ -231,6 +190,48 @@ export default function Home() {
                 setMax={setMaxValue}
               />
             </div>
+          )}
+        </div>
+
+        {/* ====== BOUTON STATS ====== */}
+        <button
+          onClick={toggleStats}
+          className="mt-4 mb-4 px-4 py-2 bg-indigo-500 hover:bg-indigo-600 text-white rounded-2xl font-semibold shadow-lg transition"
+        >
+          📊 Stats
+        </button>
+
+        {/* ====== STATS ANIMÉ ====== */}
+        <div className="">
+          {statsVisible && (
+            <>
+              <div
+                className={statsOpen ? "animate-slideDown" : "animate-slideUp"}
+              >
+                <StatsPanel />
+              </div>
+              <div
+                ref={resultsRef}
+                className="max-h-40 overflow-y-auto flex flex-col-reverse gap-2 pr-2 mb-4"
+              >
+                {listeResult.map((result) => (
+                  <div
+                    key={result.id}
+                    className={`
+                  px-4 py-2 rounded-xl text-right text-white text-sm font-medium
+                  shadow transition-all animate-slideDown
+                  ${
+                    result.resultState
+                      ? "bg-green-500"
+                      : "bg-red-500 animate-shake"
+                  }
+                `}
+                  >
+                    {result.label}
+                  </div>
+                ))}
+              </div>
+            </>
           )}
         </div>
 
@@ -266,6 +267,10 @@ export default function Home() {
             🔥 Streak : {state.streak} réponses correctes !
           </div>
         )}
+
+        {/* TODO timer  
+        <Timer duration={60} onEnd={()=>(console.log("ok"))} />
+        */}
 
         {/* ====== RESULTATS + OPERATION ====== */}
         <div className="flex flex-col gap-4 mt-4 mb-6">
